@@ -1,0 +1,11 @@
+/build/
+/Artwork/
+/GameData/*/
+*.ipa
+*.mobileprovision
+*.p12
+.DS_Store
+xcuserdata/
+*.xcuserstate
+__pycache__/
+*.pyc
