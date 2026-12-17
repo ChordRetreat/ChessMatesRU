@@ -35,7 +35,7 @@ static NSArray *endpoints(NSString *u) { return @[@(sqNum(u,0)),@(sqNum(u,2))]; 
 static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?value:backup; }
 
 @interface Academy : UIViewController <AVAudioPlayerDelegate, CMInput, UIAlertViewDelegate> {
-    UIView *stage;
+    UIView *stage, *promotionSheet;
     CGFloat W, left;
     NSArray *lessons, *puzzles, *allIDs, *book, *lastIDs, *choices;
     NSDictionary *words, *quiz, *card, *gestures;
@@ -124,6 +124,7 @@ static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?va
 - (void)clear:(CMPage)mode {
     [self cancelPending];
     for(UIView *v in stage.subviews) [v removeFromSuperview];
+    promotionSheet=nil; promotion=nil;
     board=nil; viewKey=nil; speaker=nil; movie=nil;caption=nil; transcript=nil; state=nil; next=nil; sound=nil; autoKey=nil;
     lastIDs=nil; lastMessage=nil; playlist=nil; heading=nil;
     completed=NO; awaiting=NO; enlarged=NO; page=mode;
@@ -638,7 +639,7 @@ static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?va
     } else state.text=freeStudy?T(@"Попробуй ещё или нажми «Дальше»"):fmt(T(@"Цель — %@"),sqName(goal));
 }
 - (void)advance {
-    if(page!=Lesson || awaiting)return;
+    if(page!=Lesson || awaiting || promotionSheet)return;
     if([card[@"voice"] intValue]==3650) { [self choose:@"lesson"];return; }
     if(freeStudy && step+1<book.count && [book[step+1][@"voice"] intValue]==30460)step++;
     if(step+1<book.count){ step++;[self showStep]; return; }
@@ -702,7 +703,7 @@ static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?va
             if(!cm_ai(&copy,6,seed,&best))return;
             NSString *u=moveString(best);
             dispatch_async(dispatch_get_main_queue(),^{
-                if(generation!=g || page!=Play || awaiting || completed)return;
+                if(generation!=g || page!=Play || awaiting || completed || promotionSheet)return;
                 [self showMove:u];char p=tolower(game.board[best.from]);
                 int n=p=='k'?28060:p=='q'?28010:p=='b'?28020:p=='n'?28030:p=='r'?28040:28050;
                 [self say:@[@(n)] fallback:u];
@@ -739,7 +740,7 @@ static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?va
     }
 }
 - (void)tryMove:(NSString *)u {
-    if(board.locked || completed || awaiting)return;
+    if(board.locked || completed || awaiting || promotionSheet)return;
     if(enlarged && page!=Play)[self zoom];
     if(page==Lesson) {
         if(freeStudy || goal>=0) {
@@ -787,19 +788,86 @@ static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?va
     if(page!=Lesson)return;
     awaiting=NO;[self advance];
 }
+- (void)pickPromotion:(CMButton *)sender {
+    if(!promotionSheet || ![sender isDescendantOfView:promotionSheet])return;
+    NSString *pending=promotion;
+    [promotionSheet removeFromSuperview];promotionSheet=nil;promotion=nil;
+    if(!sender.tag)return; // Cancel leaves the position and the lesson unchanged.
+    char piece=(char)sender.tag;
+    if([pending isEqual:@"lesson"]) {
+        promotionChoice=(char)toupper(piece);step++;[self showStep];
+    } else [self tryMove:fmt(@"%@%c",pending,piece)];
+}
 - (void)choose:(NSString *)u {
+    if(promotionSheet)return;
     promotion=u;
-    UIAlertView *box=[[UIAlertView alloc] initWithTitle:T(@"Превращение пешки") message:T(@"Выбери фигуру")
-             delegate:self cancelButtonTitle:T(@"Отмена") otherButtonTitles:T(@"Ферзь"),T(@"Ладья"),T(@"Слон"),T(@"Конь"),nil];
-    box.tag=404;[box show];
+    // Keep the whole chooser on the game's 480-point stage, including in zoom mode.
+    promotionSheet=[[UIView alloc] initWithFrame:stage.bounds];
+    promotionSheet.backgroundColor=[ink(0x030916) colorWithAlphaComponent:.72];
+    promotionSheet.accessibilityViewIsModal=YES;
+    [stage addSubview:promotionSheet];
+    UIView *panel=[[UIView alloc] initWithFrame:R(floor((W-576)/2),84,576,312)];
+    panel.backgroundColor=ink(NAVY);
+    panel.layer.cornerRadius=22;panel.layer.borderWidth=2;
+    panel.layer.borderColor=ink(0xe4b970).CGColor;
+    panel.layer.shadowOpacity=.55;panel.layer.shadowRadius=12;
+    panel.layer.shadowOffset=CGSizeMake(0,7);
+    [promotionSheet addSubview:panel];
+    UILabel *title=[self text:T(@"Выбери фигуру") at:R(98,9,380,50) size:28 color:GOLD];
+    [panel addSubview:title];
+    for(int i=0;i<2;i++) {
+        UIView *line=[[UIView alloc] initWithFrame:R(i?424:41,33,111,2)];
+        line.backgroundColor=ink(0xb78a53);[panel addSubview:line];
+        UIView *gem=[[UIView alloc] initWithFrame:R(i?407:159,29,10,10)];
+        gem.backgroundColor=ink(GOLD);gem.transform=CGAffineTransformMakeRotation(M_PI_4);
+        [panel addSubview:gem];
+    }
+    BOOL white=[u isEqual:@"lesson"] || game.turn==CM_WHITE;
+    NSArray *names=@[T(@"Ферзь"),T(@"Ладья"),T(@"Слон"),T(@"Конь")];
+    for(int i=0;i<4;i++) {
+        char piece="qrbn"[i];
+        CMButton *tile=[[CMButton alloc] initWithFrame:R(22+i*136,68,124,150)];
+        tile.tag=piece;tile.exclusiveTouch=YES;
+        tile.accessibilityLabel=names[i];
+        tile.backgroundColor=ink(BLUE);tile.layer.cornerRadius=14;
+        tile.layer.borderWidth=1.5;tile.layer.borderColor=ink(0xd9a66c).CGColor;
+        CAGradientLayer *glow=[CAGradientLayer layer];
+        glow.frame=tile.bounds;glow.cornerRadius=14;
+        glow.colors=board.flat ? @[(id)ink(0x42618d).CGColor,(id)ink(0x1b3156).CGColor]
+                               : @[(id)ink(0xffedc4).CGColor,(id)ink(0xd5a66c).CGColor];
+        [tile.layer insertSublayer:glow atIndex:0];
+        // Ask the current board for its own sprite, including the pawn's colour.
+        UIImage *image=[board sprite:white?(char)toupper(piece):piece];
+        UIImageView *icon=[[UIImageView alloc] initWithImage:image];
+        icon.contentMode=UIViewContentModeScaleAspectFit;
+        if(board.flat)icon.frame=R(12,9,100,100);
+        else {
+            CGFloat h=round(1.32*image.size.height);
+            icon.frame=R(12,110-h,100,h);
+            icon.layer.shadowColor=ink(0x41230c).CGColor;
+            icon.layer.shadowOffset=CGSizeMake(0,2);icon.layer.shadowOpacity=.35;icon.layer.shadowRadius=2;
+        }
+        [tile addSubview:icon];
+        UILabel *label=[self text:names[i] at:R(3,111,118,35) size:21 color:board.flat?MILK:NAVY];
+        [tile addSubview:label];
+        [tile addTarget:self action:@selector(pickPromotion:) forControlEvents:UIControlEventTouchUpInside];
+        [panel addSubview:tile];
+    }
+    CMButton *cancel=[[CMButton alloc] initWithFrame:R(184,232,208,66)];
+    cancel.exclusiveTouch=YES;cancel.backgroundColor=ink(BLUE);
+    cancel.layer.cornerRadius=12;cancel.layer.borderWidth=1.2;
+    cancel.layer.borderColor=ink(0x829cc5).CGColor;
+    [cancel setTitle:T(@"Отмена") forState:UIControlStateNormal];
+    [cancel setTitleColor:ink(MILK) forState:UIControlStateNormal];
+    cancel.titleLabel.font=[UIFont boldSystemFontOfSize:21];
+    [cancel addTarget:self action:@selector(pickPromotion:) forControlEvents:UIControlEventTouchUpInside];
+    [panel addSubview:cancel];
+    panel.alpha=0;panel.transform=CGAffineTransformMakeScale(.93,.93);
+    [UIView animateWithDuration:.16 animations:^{panel.alpha=1;panel.transform=CGAffineTransformIdentity;}];
 }
 - (void)alertView:(UIAlertView *)box clickedButtonAtIndex:(NSInteger)i {
     if(!i)return;
-    if(box.tag==404) {
-        char p="qrbn"[i-1];
-        if([promotion isEqual:@"lesson"]) {promotionChoice=(char)toupper(p);step++;[self showStep];}
-        else [self tryMove:fmt(@"%@%c",promotion,p)];
-    } else if(box.tag==405) {
+    if(box.tag==405) {
         NSString *n=[[box textFieldAtIndex:0].text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
         if(n.length>0 && n.length<=24)[D setObject:n forKey:[self key:@"name"]];
         [self profiles];
@@ -888,6 +956,7 @@ static NSArray *orArray(NSArray *value, NSArray *backup) { return value.count?va
 }
 
 - (void)tapped:(CMButton *)b {
+    if(promotionSheet)return;
     NSArray *parts=[b.command componentsSeparatedByString:@"."];
     NSString *op=parts[0];int value=parts.count>1?[parts[1] intValue]:0;
 #define IS(x) [op isEqualToString:@x]
