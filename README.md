@@ -1,8 +1,12 @@
 # Chess Mates RU для iOS
 
-[**Скачать игру для iPhone, iPad и iPod touch**](https://github.com/ChordRetreat/ChessMatesRU/releases/download/v1.1/ChessMatesRU-test.ipa) · [Релиз 1.1](https://github.com/ChordRetreat/ChessMatesRU/releases/tag/v1.1) · [Исходный код в ZIP](https://github.com/ChordRetreat/ChessMatesRU/archive/refs/heads/main.zip)
+[**Скачать игру для iPhone, iPad и iPod touch**](https://github.com/ChordRetreat/ChessMatesRU/releases/download/v1.1.1/ChessMatesRU-test.ipa) · [Релиз 1.1.1](https://github.com/ChordRetreat/ChessMatesRU/releases/tag/v1.1.1) · [Исходный код в ZIP](https://github.com/ChordRetreat/ChessMatesRU/archive/refs/tags/v1.1.1.zip)
 
 Вигби учит шахматам от первого хода пешкой до мата в два хода. Это нативная адаптация Chess Mates 1996 года с русской озвучкой, английской дорожкой и сенсорным управлением. Игра работает без подключения к сети.
+
+## Новое в 1.1.1
+
+При превращении пешки нажмите на ферзя, ладью, слона или коня. В режиме 2D видны плоские значки, в 3D — объёмные фигуры с доски. Цвет совпадает с цветом пешки. «Отмена» оставляет позицию без изменений. Такой же выбор есть в уроке «Превращение пешки».
 
 ## Что внутри
 
@@ -14,9 +18,9 @@
 
 ## Установка
 
-Готовый **ChessMatesRU-test.ipa** находится в [Releases](https://github.com/ChordRetreat/ChessMatesRU/releases/tag/v1.1). Архив исходников GitHub предназначен для разработки.
+Готовый **ChessMatesRU-test.ipa** находится в [Releases](https://github.com/ChordRetreat/ChessMatesRU/releases/tag/v1.1.1). Архив исходников GitHub предназначен для разработки.
 
-Версия 1.1, сборка 2, armv7, минимальная система iOS 6.1. Целевые версии — iOS 6.1.3 и 8.4.1. На iPad 4 с iOS 8.4.1 запускалась сборка 1.0. Для 1.1 выполнены проверки на компьютере. Запуск на устройстве с iOS 6.1.3 пока не подтверждён.
+Версия 1.1.1, сборка 3, armv7, минимальная система iOS 6.1. Целевые версии — iOS 6.1.3 и 8.4.1. На iPad 4 с iOS 8.4.1 запускалась сборка 1.0. Для 1.1.1 выполнены проверки на компьютере. Запуск на устройстве с iOS 6.1.3 пока не подтверждён.
 
 IPA подписан локально без профиля Apple. Для стандартной установки потребуется собственная подпись с профилем устройства. Для обновления версии 1.0 сохранён идентификатор `local.chessmates.ru`.
 
